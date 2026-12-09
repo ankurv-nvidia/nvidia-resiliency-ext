@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Usage guide &mdash; nvidia-resiliency-ext 0.7.0 documentation</title>
+  <title>Usage guide &mdash; nvidia-resiliency-ext 0.7.1 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
@@ -14,7 +14,7 @@
   
       <script src="../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../_static/documentation_options.js?v=fe7df9b0"></script>
+      <script src="../../_static/documentation_options.js?v=5a057da9"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -118,7 +118,7 @@ We also extend the API of <cite>abort_nvrx_checkpoint()</cite> to abort the asyn
 <ul>
 <li><p>We have deprecated our initial implementation of async checkpointing, <a class="reference internal" href="api/core.html#nvidia_resiliency_ext.checkpointing.async_ckpt.core.TemporalAsyncCaller" title="nvidia_resiliency_ext.checkpointing.async_ckpt.core.TemporalAsyncCaller"><code class="xref py py-class docutils literal notranslate"><span class="pre">TemporalAsyncCaller</span></code></a>, using a forked process to run the checkpointing in the background.</p></li>
 <li><p><a class="reference internal" href="api/core.html#nvidia_resiliency_ext.checkpointing.async_ckpt.core.AsyncCallsQueue" title="nvidia_resiliency_ext.checkpointing.async_ckpt.core.AsyncCallsQueue"><code class="xref py py-class docutils literal notranslate"><span class="pre">AsyncCallsQueue</span></code></a> is now initialized by default to use <a class="reference internal" href="api/core.html#nvidia_resiliency_ext.checkpointing.async_ckpt.core.PersistentAsyncCaller" title="nvidia_resiliency_ext.checkpointing.async_ckpt.core.PersistentAsyncCaller"><code class="xref py py-class docutils literal notranslate"><span class="pre">PersistentAsyncCaller</span></code></a> instead of <a class="reference internal" href="api/core.html#nvidia_resiliency_ext.checkpointing.async_ckpt.core.TemporalAsyncCaller" title="nvidia_resiliency_ext.checkpointing.async_ckpt.core.TemporalAsyncCaller"><code class="xref py py-class docutils literal notranslate"><span class="pre">TemporalAsyncCaller</span></code></a>.</p></li>
-<li><p><a class="reference internal" href="api/core.html#nvidia_resiliency_ext.checkpointing.async_ckpt.core.PersistentAsyncCaller" title="nvidia_resiliency_ext.checkpointing.async_ckpt.core.PersistentAsyncCaller"><code class="xref py py-class docutils literal notranslate"><span class="pre">PersistentAsyncCaller</span></code></a> spawns a persistent process that runs in a separate CUDA context and forks processes optionally for intra-node parallelism.</p></li>
+<li><p><a class="reference internal" href="api/core.html#nvidia_resiliency_ext.checkpointing.async_ckpt.core.PersistentAsyncCaller" title="nvidia_resiliency_ext.checkpointing.async_ckpt.core.PersistentAsyncCaller"><code class="xref py py-class docutils literal notranslate"><span class="pre">PersistentAsyncCaller</span></code></a> spawns a persistent process that runs in a separate CUDA context and writes checkpoint files on threads for intra-node parallelism.</p></li>
 <li><p>Now, we don’t need <code class="xref py py-func docutils literal notranslate"><span class="pre">wrap_for_async()</span></code> anymore because <a class="reference internal" href="api/core.html#nvidia_resiliency_ext.checkpointing.async_ckpt.core.PersistentAsyncCaller" title="nvidia_resiliency_ext.checkpointing.async_ckpt.core.PersistentAsyncCaller"><code class="xref py py-class docutils literal notranslate"><span class="pre">PersistentAsyncCaller</span></code></a> is safe to call garbage collection in the spawned process.</p></li>
 <li><dl class="simple">
 <dt><a class="reference internal" href="api/core.html#nvidia_resiliency_ext.checkpointing.async_ckpt.core.PersistentAsyncCaller" title="nvidia_resiliency_ext.checkpointing.async_ckpt.core.PersistentAsyncCaller"><code class="xref py py-class docutils literal notranslate"><span class="pre">PersistentAsyncCaller</span></code></a> runs <a class="reference internal" href="api/filesystem_async.html#nvidia_resiliency_ext.checkpointing.async_ckpt.filesystem_async.FileSystemWriterAsync.preload_tensors" title="nvidia_resiliency_ext.checkpointing.async_ckpt.filesystem_async.FileSystemWriterAsync.preload_tensors"><code class="xref py py-func docutils literal notranslate"><span class="pre">preload_tensors()</span></code></a> in the spawned process.</dt><dd><p>So, we’ve added a new field, <a class="reference internal" href="api/core.html#nvidia_resiliency_ext.checkpointing.async_ckpt.core.AsyncRequest.preload_fn" title="nvidia_resiliency_ext.checkpointing.async_ckpt.core.AsyncRequest.preload_fn"><code class="xref py py-attr docutils literal notranslate"><span class="pre">preload_fn</span></code></a>, to pass the preload function(preload_fn) to the spawned process.</p>
@@ -192,9 +192,12 @@ The following example shows how the routine can be used to synchronize the async
 <p>MSC (<a class="reference external" href="https://github.com/NVIDIA/multi-storage-client">GitHub repository</a>) provides a unified API for various storage backends, allowing you to write checkpoints to different storage services using the same code.</p>
 <section id="installation">
 <h3>Installation<a class="headerlink" href="#installation" title="Link to this heading"></a></h3>
-<p>Before using MSC integration, you need to install the Multi-Storage Client package:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># Install the Multi-Storage Client package with boto3 support</span>
-pip<span class="w"> </span>install<span class="w"> </span>multi-storage-client<span class="o">[</span>boto3<span class="o">]</span>
+<p>Install the package with its <code class="docutils literal notranslate"><span class="pre">msc</span></code> extra, which installs the Multi-Storage Client:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"nvidia-resiliency-ext[msc]"</span>
+</pre></div>
+</div>
+<p>Each storage backend also needs the matching Multi-Storage Client extra. For AWS S3, for example:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"multi-storage-client[boto3]"</span>
 </pre></div>
 </div>
 </section>
@@ -268,7 +271,7 @@ pip<span class="w"> </span>install<span class="w"> </span>multi-storage-client<s
     <span class="n">planner</span> <span class="o">=</span> <span class="n">DefaultSavePlanner</span><span class="p">()</span>
 
     <span class="c1"># Plan the save operation</span>
-    <span class="n">save_state_dict_ret</span> <span class="o">=</span> <span class="n">save_state_dict_async_plan</span><span class="p">(</span>
+    <span class="n">pending</span> <span class="o">=</span> <span class="n">save_state_dict_async_plan</span><span class="p">(</span>
         <span class="n">state_dict</span><span class="p">,</span> <span class="n">writer</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="n">coordinator_rank</span><span class="p">,</span> <span class="n">planner</span><span class="o">=</span><span class="n">planner</span>
     <span class="p">)</span>
 
@@ -277,7 +280,7 @@ pip<span class="w"> </span>install<span class="w"> </span>multi-storage-client<s
 
     <span class="k">def</span><span class="w"> </span><span class="nf">finalize_fn</span><span class="p">():</span>
 <span class="w">        </span><span class="sd">"""Finalizes async checkpointing and synchronizes processes."""</span>
-        <span class="n">save_state_dict_async_finalize</span><span class="p">(</span><span class="o">*</span><span class="n">save_state_dict_ret</span><span class="p">)</span>
+        <span class="n">save_state_dict_async_finalize</span><span class="p">(</span><span class="n">pending</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">torch</span><span class="o">.</span><span class="n">distributed</span><span class="o">.</span><span class="n">is_initialized</span><span class="p">():</span>
             <span class="n">torch</span><span class="o">.</span><span class="n">distributed</span><span class="o">.</span><span class="n">barrier</span><span class="p">()</span>
 
@@ -325,14 +328,13 @@ pip<span class="w"> </span>install<span class="w"> </span>multi-storage-client<s
 writes the checkpoint’s <code class="docutils literal notranslate"><span class="pre">.metadata</span></code> file with its own pickler instead of <code class="docutils literal notranslate"><span class="pre">pickle.dump</span></code>
 (about 16 times faster on large checkpoints). The file is an ordinary
 pickle that <code class="docutils literal notranslate"><span class="pre">torch.distributed.checkpoint</span></code> loads unchanged. The pickler is used on the PyTorch
-versions it was tested with, 2.4 to 2.14; on other versions the file is written with
+versions it was tested with, 2.9 to 2.14; on other versions the file is written with
 <code class="docutils literal notranslate"><span class="pre">pickle.dump</span></code>, as PyTorch writes it.</p>
 <p>The environment variable <code class="docutils literal notranslate"><span class="pre">NVRX_FAST_METADATA_PICKLE</span></code>, read once per process, changes this:</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">0</span></code>: write the file with <code class="docutils literal notranslate"><span class="pre">pickle.dump</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">python</span></code>: use the pure-Python pickler instead of the C++ extension.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">force</span></code>: use the pickler on untested PyTorch versions too, except those known not to work with
-it (2.3), where an error is logged.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">force</span></code>: use the pickler on untested PyTorch versions too.</p></li>
 </ul>
 </section>
 <section id="reusing-global-metadata">
@@ -347,11 +349,19 @@ reuses metadata instead, kept between saves in a
 <li><p>After loading a checkpoint, pass its metadata to <code class="docutils literal notranslate"><span class="pre">set_cached_global_metadata</span></code> on every rank.
 The first save reuses it if all ranks’ local plans write exactly the chunks it lists, checked
 with one <code class="docutils literal notranslate"><span class="pre">all_reduce</span></code>; otherwise the metadata is built as usual. This needs a planner that
-plans each rank’s writes locally (<code class="docutils literal notranslate"><span class="pre">can_run_decentralized_global_plan</span></code>), as Megatron-LM’s does,
-and no planner data.</p></li>
+plans each rank’s writes locally (<code class="docutils literal notranslate"><span class="pre">can_run_decentralized_global_plan</span></code>), and no planner data.</p></li>
 <li><p>Later saves reuse the previous save’s plans and metadata without communicating. The checkpoint
 structure must not change between them: a rank whose local plan changed raises an error.</p></li>
 </ul>
+<p>The cache doesn’t modify the metadata passed to <code class="docutils literal notranslate"><span class="pre">set_cached_global_metadata</span></code>. The caller may
+drop its reference to that metadata afterwards, but must not modify it. <code class="docutils literal notranslate"><span class="pre">.metadata</span></code> holds only
+the fields of torch’s <code class="docutils literal notranslate"><span class="pre">Metadata</span></code>: other attributes a planner sets on the global metadata aren’t
+written.</p>
+<p><code class="docutils literal notranslate"><span class="pre">save_state_dict_async_plan</span></code> returns a
+<a class="reference internal" href="api/state_dict_saver.html#nvidia_resiliency_ext.checkpointing.async_ckpt.state_dict_saver.PendingSave" title="nvidia_resiliency_ext.checkpointing.async_ckpt.state_dict_saver.PendingSave"><code class="xref py py-class docutils literal notranslate"><span class="pre">PendingSave</span></code></a>, to pass
+to <code class="docutils literal notranslate"><span class="pre">save_state_dict_async_finalize</span></code> as it is. Unpacking it into the three arguments
+<code class="docutils literal notranslate"><span class="pre">save_state_dict_async_finalize</span></code> used to take still works, but is deprecated, and sends every
+rank’s write results with their fqns as strings.</p>
 </section>
 <section id="best-practices">
 <h2>Best Practices<a class="headerlink" href="#best-practices" title="Link to this heading"></a></h2>

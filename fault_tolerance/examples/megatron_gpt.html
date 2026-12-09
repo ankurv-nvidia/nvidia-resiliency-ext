@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GPT checkpoint recovery with Megatron-LM &mdash; nvidia-resiliency-ext 0.7.0 documentation</title>
+  <title>GPT checkpoint recovery with Megatron-LM &mdash; nvidia-resiliency-ext 0.7.1 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
@@ -14,7 +14,7 @@
   
       <script src="../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../_static/documentation_options.js?v=fe7df9b0"></script>
+      <script src="../../_static/documentation_options.js?v=5a057da9"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -199,7 +199,8 @@ checkpoint completes, and the intended final iteration is reached.</p></li>
 <li><p>The run finishes successfully without repeated injection or a no-progress stop.</p></li>
 </ol>
 <p>Application logs are <code class="docutils literal notranslate"><span class="pre">logs/train_cycle&lt;N&gt;.log</span></code>; launcher/monitor logs are
-routed through <code class="docutils literal notranslate"><span class="pre">logs/launcher.log</span></code>. Aggregation is best effort, so use cycle
+routed through <code class="docutils literal notranslate"><span class="pre">logs/launcher_agent.log</span></code>; <code class="docutils literal notranslate"><span class="pre">logs/launcher.log</span></code> contains the
+control-process logs. Aggregation is best effort, so use cycle
 records and checkpoint state together. Measure failure-to-first-committed-step
 latency separately from failure detection and process startup.</p>
 </section>
