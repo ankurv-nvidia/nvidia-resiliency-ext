@@ -19,6 +19,9 @@ For detailed documentation and usage information about each component, please re
 - **[Local Checkpointing](https://nvidia.github.io/nvidia-resiliency-ext/checkpointing/local/index.html)**
   - Providing an efficient framework for local checkpointing.
 
+- **[Native Checkpointing](nvrx_checkpointing/README.md)** (preview)
+  - A native checkpointing engine for Megatron-LM that will eventually replace the Python checkpointing modules, built and released as its own wheel, `nvrx-checkpointing`.
+
 - **[Straggler Detection](https://nvidia.github.io/nvidia-resiliency-ext/straggler_det/index.html)**
   - Comparing wall-clock timings of training sections across ranks and against each rank’s history.
   - Identifying slower ranks that may impede overall training efficiency.

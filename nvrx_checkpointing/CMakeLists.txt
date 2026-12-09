@@ -39,28 +39,34 @@ endif()
 
 option(PHOENIX_BUILD_PYTHON_BINDINGS    "Build Python Bindings"      ON)
 option(PHOENIX_BUILD_WHEEL              "Build Python Wheel"         ON)
-# A wheel built from a Git checkout counts the commits in its history and names its commit.
-set(PHOENIX_WHEEL_VERSION "0.0.1")
-find_package(Git QUIET)
-if (GIT_FOUND)
-    execute_process(
-        COMMAND "${GIT_EXECUTABLE}" rev-list --count HEAD
-        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
-        RESULT_VARIABLE _wheel_count_failed
-        OUTPUT_VARIABLE _wheel_commit_count
-        OUTPUT_STRIP_TRAILING_WHITESPACE
-        ERROR_QUIET
-    )
-    execute_process(
-        COMMAND "${GIT_EXECUTABLE}" rev-parse --short=8 HEAD
-        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
-        RESULT_VARIABLE _wheel_commit_failed
-        OUTPUT_VARIABLE _wheel_commit
-        OUTPUT_STRIP_TRAILING_WHITESPACE
-        ERROR_QUIET
-    )
-    if (NOT _wheel_count_failed AND NOT _wheel_commit_failed)
-        string(APPEND PHOENIX_WHEEL_VERSION ".dev${_wheel_commit_count}+g${_wheel_commit}")
+# A release names the version of its wheels. A wheel built from a Git checkout otherwise counts the commits in its
+# history and names its commit.
+set(PHOENIX_WHEEL_VERSION "" CACHE STRING "The version of the wheels, such as 0.1.0 for a release; empty numbers a development build")
+if (PHOENIX_WHEEL_VERSION)
+    set(_wheel_version "${PHOENIX_WHEEL_VERSION}")
+else()
+    set(_wheel_version "0.0.1")
+    find_package(Git QUIET)
+    if (GIT_FOUND)
+        execute_process(
+            COMMAND "${GIT_EXECUTABLE}" rev-list --count HEAD
+            WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+            RESULT_VARIABLE _wheel_count_failed
+            OUTPUT_VARIABLE _wheel_commit_count
+            OUTPUT_STRIP_TRAILING_WHITESPACE
+            ERROR_QUIET
+        )
+        execute_process(
+            COMMAND "${GIT_EXECUTABLE}" rev-parse --short=8 HEAD
+            WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+            RESULT_VARIABLE _wheel_commit_failed
+            OUTPUT_VARIABLE _wheel_commit
+            OUTPUT_STRIP_TRAILING_WHITESPACE
+            ERROR_QUIET
+        )
+        if (NOT _wheel_count_failed AND NOT _wheel_commit_failed)
+            string(APPEND _wheel_version ".dev${_wheel_commit_count}+g${_wheel_commit}")
+        endif()
     endif()
 endif()
 
@@ -440,7 +446,7 @@ if (PHOENIX_BUILD_WHEEL AND PHOENIX_BUILD_PYTHON_BINDINGS)
     )
 
     add_pywhl_package(nvrx_checkpointing
-        VERSION "${PHOENIX_WHEEL_VERSION}"
+        VERSION "${_wheel_version}"
         MODULES nvrx_checkpointing
         LICENSE_FILE LICENSE
     )
