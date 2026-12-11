@@ -54,7 +54,10 @@ function megatron_root {
     COMMIT_HASH=${MEGATRON_COMMIT:-c7601db20cc4b4721f9cac67396da4b46ebb6152}
     MEGATRON_REPO_URL=${MEGATRON_REPO_URL:-https://github.com/NVIDIA/Megatron-LM.git}
     echo "MEGATRON_REPO_URL=${MEGATRON_REPO_URL}" >&2
-    MEGATRON_ROOT=${1:-${MEGATRON_ROOT:-${REPO_ROOT}/../nvrx-megatron-lm}}
+    # The default checkout sits beside the Git checkout that holds this source, outside its working tree.
+    local checkout_root
+    checkout_root=$(git -C "${REPO_ROOT}" rev-parse --show-toplevel 2>/dev/null || echo "${REPO_ROOT}")
+    MEGATRON_ROOT=${1:-${MEGATRON_ROOT:-${checkout_root}/../nvrx-megatron-lm}}
 
     # HEAD preserves the existing checkout and local modifications without repository mutation.
     if [[ "${COMMIT_HASH}" == HEAD ]]; then
