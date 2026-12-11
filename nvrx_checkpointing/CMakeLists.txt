@@ -39,15 +39,51 @@ endif()
 
 option(PHOENIX_BUILD_PYTHON_BINDINGS    "Build Python Bindings"      ON)
 option(PHOENIX_BUILD_WHEEL              "Build Python Wheel"         ON)
-# A release names the version of its wheels. A wheel built from a Git checkout otherwise counts the commits in its
-# history and names its commit.
-set(PHOENIX_WHEEL_VERSION "" CACHE STRING "The version of the wheels, such as 0.1.0 for a release; empty numbers a development build")
+# A release names the version of its wheels; otherwise the Git checkout does. A commit tagged
+# nvrx-checkpointing-v<version>, such as nvrx-checkpointing-v0.1.0, builds that version, without its commit. Any other
+# commit builds a development version after the nearest such tag, numbered by the commits since the tag and named by
+# its own commit: 0.1.1.dev5+g<commit> after 0.1.0, or 0.2.0rc2.dev5+g<commit> after 0.2.0rc1. Before the first tag
+# the development versions are 0.0.1.dev<commits in its history>+g<commit>.
+set(PHOENIX_WHEEL_VERSION "" CACHE STRING "The version of the wheels, such as 0.1.0; empty takes it from Git")
+set(PHOENIX_RELEASE_TAG_PREFIX "nvrx-checkpointing-v")
 if (PHOENIX_WHEEL_VERSION)
     set(_wheel_version "${PHOENIX_WHEEL_VERSION}")
 else()
     set(_wheel_version "0.0.1")
     find_package(Git QUIET)
     if (GIT_FOUND)
+        execute_process(
+            COMMAND "${GIT_EXECUTABLE}" describe --tags --long --abbrev=8 --match "${PHOENIX_RELEASE_TAG_PREFIX}*" HEAD
+            WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+            RESULT_VARIABLE _wheel_describe_failed
+            OUTPUT_VARIABLE _wheel_description
+            OUTPUT_STRIP_TRAILING_WHITESPACE
+            ERROR_QUIET
+        )
+    endif()
+    if (GIT_FOUND AND NOT _wheel_describe_failed)
+        # <prefix><version>-<commits since the tag>-g<commit>
+        if (NOT _wheel_description MATCHES "^${PHOENIX_RELEASE_TAG_PREFIX}(.+)-([0-9]+)-g([0-9a-f]+)$")
+            message(FATAL_ERROR "git describe named ${_wheel_description}; set PHOENIX_WHEEL_VERSION to build anyway")
+        endif()
+        set(_wheel_release "${CMAKE_MATCH_1}")
+        set(_wheel_since "${CMAKE_MATCH_2}")
+        set(_wheel_commit "${CMAKE_MATCH_3}")
+        # X.Y.Z, optionally a pre-release such as X.Y.Zrc1 and a post-release such as X.Y.Z.post1
+        if (NOT _wheel_release MATCHES "^(([0-9]+\\.)*)([0-9]+)((a|b|rc)([0-9]+))?(\\.post[0-9]+)?$")
+            message(FATAL_ERROR "The tag ${PHOENIX_RELEASE_TAG_PREFIX}${_wheel_release} names no release such as 0.1.0 "
+                "or 0.1.0rc1; move the tag or set PHOENIX_WHEEL_VERSION")
+        endif()
+        if (_wheel_since EQUAL 0)
+            set(_wheel_version "${_wheel_release}")
+        elseif (CMAKE_MATCH_4)
+            math(EXPR _wheel_next "${CMAKE_MATCH_6} + 1")
+            set(_wheel_version "${CMAKE_MATCH_1}${CMAKE_MATCH_3}${CMAKE_MATCH_5}${_wheel_next}.dev${_wheel_since}+g${_wheel_commit}")
+        else()
+            math(EXPR _wheel_next "${CMAKE_MATCH_3} + 1")
+            set(_wheel_version "${CMAKE_MATCH_1}${_wheel_next}.dev${_wheel_since}+g${_wheel_commit}")
+        endif()
+    elseif (GIT_FOUND)
         execute_process(
             COMMAND "${GIT_EXECUTABLE}" rev-list --count HEAD
             WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
